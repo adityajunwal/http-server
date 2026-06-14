@@ -3,8 +3,10 @@ import asyncio
 SERVER_HOST = '0.0.0.0'
 SERVER_PORT = 8000
 
+from utils import parse_request
 
-
+import utils.transport
+import utils.session
 async def handle_request(client_socket):
     loop = asyncio.get_running_loop()
 
@@ -14,20 +16,23 @@ async def handle_request(client_socket):
         if not raw_request:
             return 
         
-        print(f"[Request]\n{raw_request.decode(errors='replace')}")
+        with open("request.txt", "a") as request_writer:
+            request_writer.write(raw_request.decode())
+            request_writer.write("\n")
+            
+        print(f"\n{parse_request(request=raw_request)}\n")
 
         first_line = raw_request.decode(errors='replace').split('\n')[0]
         parts = first_line.split()
 
-        if len(parts) < 2 or not parts[1].startswith('/'):
-            user_name = "stranger"
-        else:
-            user_name = parts[1][1:] or "stranger"
+        
+        file_name = parts[1][1:] 
+        with open(file_name, "r") as file:
+            body = file.read()
 
-        body = f"Hi {user_name}"
         response = (
             "HTTP/1.0 200 Ok\r\n"
-            "Content-Type: text/plan\r\n"
+            f"Content-Type: text/{file_name.split('.')[1]}\r\n"
             f"Content-Length: {len(body)}\r\n"
             "\r\n"
             f"{body}"
